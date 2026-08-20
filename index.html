@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Defensive Portfolio Dashboard — Geojit Financial Services</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f5f6fa; color: #1a1a2e; }
+  
+  .header { background: #1a1a2e; color: white; padding: 1.5rem 2rem; }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header p { font-size: 13px; color: #8b9ab5; margin-top: 4px; }
+  .header-meta { display: flex; gap: 2rem; margin-top: 1rem; }
+  .header-meta span { font-size: 12px; color: #8b9ab5; }
+  .header-meta strong { color: #e2e8f0; }
+
+  .nav { display: flex; gap: 0; background: #16213e; padding: 0 2rem; border-bottom: 1px solid #0f3460; overflow-x: auto; }
+  .nav button { background: none; border: none; color: #8b9ab5; font-size: 13px; padding: 0.75rem 1.25rem; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.2s; }
+  .nav button.active { color: #4fc3f7; border-bottom-color: #4fc3f7; }
+  .nav button:hover { color: #e2e8f0; }
+
+  .content { padding: 1.5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .metric-card { background: white; border-radius: 10px; padding: 1rem 1.25rem; border: 1px solid #e8ecf0; }
+  .metric-card .label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .metric-card .value { font-size: 24px; font-weight: 600; color: #1a1a2e; }
+  .metric-card .sub { font-size: 11px; color: #9ca3af; margin-top: 3px; }
+  .metric-card.highlight { background: #1a1a2e; }
+  .metric-card.highlight .label { color: #8b9ab5; }
+  .metric-card.highlight .value { color: #4fc3f7; }
+  .metric-card.highlight .sub { color: #6b7280; }
+
+  .card { background: white; border-radius: 10px; padding: 1.25rem 1.5rem; border: 1px solid #e8ecf0; margin-bottom: 1.25rem; }
+  .card h3 { font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 4px; }
+  .card p.desc { font-size: 12px; color: #9ca3af; margin-bottom: 1rem; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: .05em; padding: 6px 10px; background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+  td { padding: 10px 10px; border-bottom: 1px solid #f3f4f6; color: #374151; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9fafb; }
+
+  .badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+  .badge-telecom { background: #dbeafe; color: #1d4ed8; }
+  .badge-pharma { background: #dcfce7; color: #166534; }
+  .badge-insurance { background: #ede9fe; color: #5b21b6; }
+  .badge-steel { background: #fef3c7; color: #92400e; }
+  .badge-fmcg { background: #fee2e2; color: #991b1b; }
+
+  .pos { color: #16a34a; font-weight: 500; }
+  .neg { color: #dc2626; font-weight: 500; }
+  .neu { color: #374151; }
+
+  .weight-bar { height: 6px; border-radius: 3px; display: inline-block; }
+
+  .slider-section { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+  .slider-section h3 { font-size: 14px; font-weight: 600; color: #0369a1; margin-bottom: 4px; }
+  .slider-section p { font-size: 12px; color: #0284c7; margin-bottom: 1rem; }
+  .slider-row { display: flex; align-items: center; gap: 16px; }
+  .slider-row label { font-size: 13px; color: #374151; min-width: 140px; }
+  .slider-row input[type=range] { flex: 1; height: 4px; accent-color: #0284c7; }
+  .slider-val { font-size: 18px; font-weight: 700; min-width: 60px; text-align: right; color: #0369a1; }
+
+  .scenario-result { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 1rem 0; }
+  .s-card { background: white; border-radius: 8px; padding: .85rem 1rem; text-align: center; border: 1px solid #e8ecf0; }
+  .s-card .s-label { font-size: 11px; color: #6b7280; text-transform: uppercase; margin-bottom: 4px; }
+  .s-card .s-val { font-size: 20px; font-weight: 700; }
+  .s-card .s-delta { font-size: 12px; margin-top: 3px; color: #9ca3af; }
+
+  .formula-box { background: #1e293b; color: #e2e8f0; border-radius: 8px; padding: .85rem 1.25rem; font-family: monospace; font-size: 13px; margin-bottom: 1rem; }
+  .formula-box span { color: #4fc3f7; }
+
+  .stress-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .stress-card { background: white; border-radius: 10px; padding: 1rem 1.25rem; border: 1px solid #e8ecf0; }
+  .stress-card h4 { font-size: 12px; font-weight: 600; color: #6b7280; text-transform: uppercase; margin-bottom: .75rem; }
+  .stress-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f3f4f6; }
+  .stress-row:last-child { border-bottom: none; }
+
+  .vol-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .vol-bar-bg { flex: 1; height: 8px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
+  .vol-bar-inner { height: 100%; border-radius: 4px; transition: width .3s; }
+  .vol-label { font-size: 11px; min-width: 44px; text-align: right; color: #6b7280; }
+
+  .chart-wrap { position: relative; width: 100%; height: 280px; }
+
+  .insight-box { background: #f0fdf4; border-left: 3px solid #16a34a; border-radius: 0 8px 8px 0; padding: .85rem 1rem; margin-top: 1rem; font-size: 13px; color: #166534; }
+  .insight-box strong { display: block; margin-bottom: 3px; }
+
+  .warning-box { background: #fefce8; border-left: 3px solid #ca8a04; border-radius: 0 8px 8px 0; padding: .85rem 1rem; margin-top: 1rem; font-size: 13px; color: #854d0e; }
+  .warning-box strong { display: block; margin-bottom: 3px; }
+
+  @media (max-width: 600px) {
+    .content { padding: 1rem; }
+    .metric-grid { grid-template-columns: 1fr 1fr; }
+    .scenario-result { grid-template-columns: 1fr; }
+    .stress-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Defensive Equity Portfolio — Crude Oil Resilience Analysis</h1>
+  <p>Geojit Financial Services Ltd &nbsp;|&nbsp; MBA Summer Internship Project</p>
+  <div class="header-meta">
+    <span>Period: <strong>Apr 2023 – Mar 2026</strong></span>
+    <span>Data: <strong>742 trading days</strong></span>
+    <span>Tool: <strong>Microsoft Excel + Python (Google Colab)</strong></span>
+    <span>Benchmark: <strong>Nifty 50</strong></span>
+    <span>Reference Commodity: <strong>Brent Crude Oil</strong></span>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="active" onclick="showTab('overview')">Overview</button>
+  <button onclick="showTab('stocks')">Stock Metrics</button>
+  <button onclick="showTab('scenario')">Scenario Analysis</button>
+  <button onclick="showTab('garch')">GARCH Forecast</button>
+  <button onclick="showTab('montecarlo')">Monte Carlo</button>
+  <button onclick="showTab('stress')">Stress Test</button>
+</div>
+
+<div class="content">
+
+  <!-- OVERVIEW TAB -->
+  <div class="tab-panel active" id="tab-overview">
+    <div class="metric-grid">
+      <div class="metric-card highlight">
+        <div class="label">Portfolio Return</div>
+        <div class="value">13.05%</div>
+        <div class="sub">Expected annual CAGR</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Portfolio Risk (SD)</div>
+        <div class="value">12.25%</div>
+        <div class="sub">Annualised standard deviation</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Sharpe Ratio</div>
+        <div class="value">0.50</div>
+        <div class="sub">Risk-free rate: 6.921%</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Nifty 50 Return</div>
+        <div class="value">~13.5%</div>
+        <div class="sub">Same period benchmark</div>
+      </div>
+      <div class="metric-card">
+        <div class="label">Crude Oil Impact</div>
+        <div class="value">0.09 bps</div>
+        <div class="sub">Per 10% crude oil move</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Portfolio Composition</h3>
+      <p class="desc">Optimal weights determined by Markowitz Mean-Variance Optimisation (Excel Solver). Minimum weight constraint: 5% per stock.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:center">
+        <div class="chart-wrap" style="height:240px">
+          <canvas id="pieChart" role="img" aria-label="Pie chart showing portfolio weights: HUL 34.41%, Sun Pharma 27.19%, Bharti Airtel 18.54%, ICICI Lombard 12.62%, JSW Steel 7.24%">Portfolio weights pie chart</canvas>
+        </div>
+        <div>
+          <div id="pie-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Why this portfolio is defensive</h3>
+      <p class="desc">All five stocks were selected because their returns have near-zero correlation with Brent crude oil daily returns.</p>
+      <table>
+        <tr><th>Stock</th><th>Crude Correlation</th><th>Interpretation</th></tr>
+        <tr><td>Bharti Airtel</td><td><span class="neu">+0.0163</span></td><td style="font-size:12px;color:#6b7280">Telecom revenue: data usage, not oil</td></tr>
+        <tr><td>Sun Pharma</td><td><span class="neu">+0.0256</span></td><td style="font-size:12px;color:#6b7280">Healthcare demand independent of oil</td></tr>
+        <tr><td>ICICI Lombard</td><td><span class="pos">−0.0023</span></td><td style="font-size:12px;color:#6b7280">Lowest correlation in the entire universe</td></tr>
+        <tr><td>JSW Steel</td><td><span class="neu">+0.0150</span></td><td style="font-size:12px;color:#6b7280">Driven by domestic infra demand, not oil</td></tr>
+        <tr><td>HUL</td><td><span class="pos">−0.0585</span></td><td style="font-size:12px;color:#6b7280">FMCG: mild hedge against oil shocks</td></tr>
+      </table>
+      <div class="insight-box">
+        <strong>Key insight</strong>
+        All correlations are within ±0.06 of zero. A portfolio of perfectly uncorrelated stocks would have correlation = 0. This portfolio is as close to crude-neutral as possible using NSE-listed equities.
+      </div>
+    </div>
+  </div>
+
+  <!-- STOCKS TAB -->
+  <div class="tab-panel" id="tab-stocks">
+    <div class="card">
+      <h3>Individual Stock Performance Metrics</h3>
+      <p class="desc">Data period: April 3, 2023 to March 30, 2026 (742 trading days). Risk-free rate: 6.921% (India 10-Year G-Sec yield).</p>
+      <table>
+        <tr>
+          <th>Stock</th>
+          <th>Sector</th>
+          <th>Weight</th>
+          <th>CAGR</th>
+          <th>Risk (SD)</th>
+          <th>Sharpe Ratio</th>
+          <th>Crude Corr</th>
+        </tr>
+        <tr>
+          <td><strong>Bharti Airtel</strong></td>
+          <td><span class="badge badge-telecom">Telecom</span></td>
+          <td>18.54%</td>
+          <td class="pos">32.83%</td>
+          <td>20.41%</td>
+          <td class="pos">1.270</td>
+          <td>+0.0163</td>
+        </tr>
+        <tr>
+          <td><strong>Sun Pharma</strong></td>
+          <td><span class="badge badge-pharma">Pharma</span></td>
+          <td>27.19%</td>
+          <td class="pos">21.53%</td>
+          <td>18.90%</td>
+          <td class="pos">0.774</td>
+          <td>+0.0256</td>
+        </tr>
+        <tr>
+          <td><strong>ICICI Lombard</strong></td>
+          <td><span class="badge badge-insurance">Insurance</span></td>
+          <td>12.62%</td>
+          <td class="pos">16.58%</td>
+          <td>23.52%</td>
+          <td class="pos">0.412</td>
+          <td>−0.0023</td>
+        </tr>
+        <tr>
+          <td><strong>JSW Steel</strong></td>
+          <td><span class="badge badge-steel">Steel</span></td>
+          <td>7.24%</td>
+          <td class="pos">18.06%</td>
+          <td>24.65%</td>
+          <td class="pos">0.453</td>
+          <td>+0.0150</td>
+        </tr>
+        <tr>
+          <td><strong>HUL</strong></td>
+          <td><span class="badge badge-fmcg">FMCG</span></td>
+          <td>34.41%</td>
+          <td class="neg">−6.64%</td>
+          <td>18.36%</td>
+          <td class="neg">−0.738</td>
+          <td>−0.0585</td>
+        </tr>
+      </table>
+      <div class="warning-box">
+        <strong>Why is HUL included despite negative CAGR?</strong>
+        HUL has the lowest standard deviation (18.36%) and most negative crude correlation (−0.0585) of all five stocks. In Markowitz optimisation, it improves overall portfolio risk reduction even while its individual return is weak. This is a deliberate portfolio construction decision, not an oversight.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Risk vs Return — Stock Comparison</h3>
+      <p class="desc">Bubble size represents portfolio weight. Stocks in the upper-left are most efficient (high return, low risk).</p>
+      <div class="chart-wrap">
+        <canvas id="bubbleChart" role="img" aria-label="Bubble chart comparing risk vs return for all five stocks. Bharti Airtel has highest return, HUL has negative return.">Risk vs return bubble chart</canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Annualised Covariance Matrix</h3>
+      <p class="desc">Shows how each pair of stocks moves together. Lower values = better diversification between the pair.</p>
+      <table>
+        <tr><th></th><th>Bharti Airtel</th><th>Sun Pharma</th><th>ICICI Lombard</th><th>JSW Steel</th><th>HUL</th></tr>
+        <tr><td><strong>Bharti Airtel</strong></td><td>0.041656</td><td>0.010939</td><td>0.010072</td><td>0.016061</td><td>0.005548</td></tr>
+        <tr><td><strong>Sun Pharma</strong></td><td>0.010939</td><td>0.035710</td><td>0.009111</td><td>0.011921</td><td>0.003565</td></tr>
+        <tr><td><strong>ICICI Lombard</strong></td><td>0.010072</td><td>0.009111</td><td>0.055305</td><td>0.015873</td><td>0.007208</td></tr>
+        <tr><td><strong>JSW Steel</strong></td><td>0.016061</td><td>0.011921</td><td>0.015873</td><td>0.060774</td><td>0.006995</td></tr>
+        <tr><td><strong>HUL</strong></td><td>0.005548</td><td>0.003565</td><td>0.007208</td><td>0.006995</td><td>0.033721</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- SCENARIO TAB -->
+  <div class="tab-panel" id="tab-scenario">
+    <div class="formula-box">
+      Adjusted Return = <span>CAGR</span> + (<span>Crude Oil Correlation</span> × <span>% Change in Crude Oil Price</span>)
+    </div>
+
+    <div class="slider-section">
+      <h3>Live Scenario Simulator</h3>
+      <p>Drag the slider to simulate a Brent crude oil price shock and see the impact on each stock and the overall portfolio in real time.</p>
+      <div class="slider-row">
+        <label>Crude oil change:</label>
+        <input type="range" min="-50" max="50" value="0" step="1" id="crude-slider">
+        <span class="slider-val" id="crude-val">0%</span>
+      </div>
+    </div>
+
+    <div class="scenario-result">
+      <div class="s-card">
+        <div class="s-label">Base portfolio return</div>
+        <div class="s-val neu">13.05%</div>
+        <div class="s-delta">No crude shock applied</div>
+      </div>
+      <div class="s-card">
+        <div class="s-label">Adjusted portfolio return</div>
+        <div class="s-val" id="adj-ret">13.05%</div>
+        <div class="s-delta" id="adj-delta">Move the slider</div>
+      </div>
+      <div class="s-card">
+        <div class="s-label">Portfolio impact</div>
+        <div class="s-val" id="impact-val">0 bps</div>
+        <div class="s-delta" id="impact-sub">Basis points change</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Stock-level adjusted returns</h3>
+      <p class="desc">How each stock's return shifts under the selected crude oil scenario.</p>
+      <table>
+        <tr><th>Stock</th><th>Weight</th><th>Base CAGR</th><th>Crude Corr</th><th>Adjusted Return</th><th>Change</th></tr>
+        <tr><td>Bharti Airtel</td><td>18.54%</td><td class="pos">32.83%</td><td>+0.0163</td><td class="pos" id="adj-airtel">32.83%</td><td id="chg-airtel" class="neu">0.00%</td></tr>
+        <tr><td>Sun Pharma</td><td>27.19%</td><td class="pos">21.53%</td><td>+0.0256</td><td class="pos" id="adj-sunpharma">21.53%</td><td id="chg-sunpharma" class="neu">0.00%</td></tr>
+        <tr><td>ICICI Lombard</td><td>12.62%</td><td class="pos">16.58%</td><td>−0.0023</td><td class="pos" id="adj-icici">16.58%</td><td id="chg-icici" class="neu">0.00%</td></tr>
+        <tr><td>JSW Steel</td><td>7.24%</td><td class="pos">18.06%</td><td>+0.0150</td><td class="pos" id="adj-jsw">18.06%</td><td id="chg-jsw" class="neu">0.00%</td></tr>
+        <tr><td>HUL</td><td>34.41%</td><td class="neg">−6.64%</td><td>−0.0585</td><td class="neg" id="adj-hul">−6.64%</td><td id="chg-hul" class="neu">0.00%</td></tr>
+      </table>
+      <div class="insight-box" id="scenario-insight">
+        <strong>Move the slider above to see the scenario analysis in action.</strong>
+        Because all correlations are near zero, the portfolio return barely changes even under large crude oil shocks — this is the defensive property we built.
+      </div>
+    </div>
+  </div>
+
+  <!-- GARCH TAB -->
+  <div class="tab-panel" id="tab-garch">
+    <div class="card">
+      <h3>What is GARCH(1,1)?</h3>
+      <p class="desc">Generalised Autoregressive Conditional Heteroskedasticity — forecasts how volatile a stock will be in the future, accounting for volatility clustering (bad days tend to follow bad days).</p>
+      <div class="formula-box">
+        σ²(t) = <span>ω</span> + <span>α</span> × ε²(t−1) + <span>β</span> × σ²(t−1)
+        &nbsp;&nbsp;|&nbsp;&nbsp; α+β close to 1 = volatility is persistent
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Current vs 1-Year Forecast Volatility</h3>
+      <p class="desc">All stocks show minimal change — volatility is expected to remain stable over the next year.</p>
+      <table>
+        <tr><th>Stock</th><th>Current Vol</th><th>1Y Forecast</th><th>Change</th><th>Direction</th></tr>
+        <tr><td>Bharti Airtel</td><td>20.41%</td><td>21.19%</td><td class="neg">+0.78%</td><td>↑ Higher</td></tr>
+        <tr><td>Sun Pharma</td><td>18.90%</td><td>18.99%</td><td class="neg">+0.09%</td><td>↑ Higher</td></tr>
+        <tr><td>ICICI Lombard</td><td>23.52%</td><td>23.58%</td><td class="neg">+0.06%</td><td>↑ Higher</td></tr>
+        <tr><td>JSW Steel</td><td>24.65%</td><td>24.72%</td><td class="neg">+0.07%</td><td>↑ Higher</td></tr>
+        <tr><td>HUL</td><td>18.36%</td><td>18.40%</td><td class="neg">+0.04%</td><td>↑ Higher</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>GARCH(1,1) Estimated Parameters</h3>
+      <p class="desc">ω = baseline variance floor. α = reaction to recent shocks. β = persistence of volatility. α+β must be below 1 for stability.</p>
+      <table>
+        <tr><th>Stock</th><th>ω (omega)</th><th>α (alpha)</th><th>β (beta)</th><th>α+β</th><th>Long-run Vol</th></tr>
+        <tr><td>Bharti Airtel</td><td>0.023309</td><td>0.015750</td><td>0.971131</td><td class="neg">0.9869</td><td>21.16%</td></tr>
+        <tr><td>Sun Pharma</td><td>0.094759</td><td>0.044401</td><td>0.889366</td><td>0.9338</td><td>18.99%</td></tr>
+        <tr><td>ICICI Lombard</td><td>2.045780</td><td>0.072391</td><td>0.000000</td><td>0.0724</td><td>23.58%</td></tr>
+        <tr><td>JSW Steel</td><td>0.804402</td><td>0.148468</td><td>0.519809</td><td>0.6683</td><td>24.72%</td></tr>
+        <tr><td>HUL</td><td>1.144004</td><td>0.148348</td><td>0.000000</td><td>0.1483</td><td>18.40%</td></tr>
+      </table>
+      <div class="insight-box">
+        <strong>Key insight for viva</strong>
+        Bharti Airtel has α+β = 0.9869, very close to 1 — meaning its volatility is highly persistent. Once it becomes volatile, it stays volatile for longer. Sun Pharma at 0.9338 is more stable. ICICI Lombard and HUL have very low persistence (β ≈ 0), meaning shocks die out quickly.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Volatility comparison — current vs forecast</h3>
+      <p class="desc">Blue = current volatility. Orange = 1-year GARCH forecast.</p>
+      <div class="chart-wrap">
+        <canvas id="garchChart" role="img" aria-label="Bar chart comparing current and GARCH forecast volatility for all five stocks">GARCH volatility chart</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTE CARLO TAB -->
+  <div class="tab-panel" id="tab-montecarlo">
+    <div class="card">
+      <h3>What is Monte Carlo Simulation?</h3>
+      <p class="desc">10,000 random price paths were simulated for each stock over 252 trading days (1 year) using each stock's historical daily mean return and standard deviation. The result is a probability distribution of possible outcomes.</p>
+      <div class="formula-box">
+        Price(t) = Price(t−1) × (1 + <span>random daily return</span>)
+        &nbsp;&nbsp;|&nbsp;&nbsp; Repeated <span>10,000 times</span> × <span>252 days</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>1-Year Return Projections</h3>
+      <p class="desc">P10 = pessimistic (10th percentile). Median = most likely outcome. P90 = optimistic (90th percentile). P(positive) = probability the stock delivers a positive return.</p>
+      <table>
+        <tr><th>Stock</th><th>Current Price (₹)</th><th>Median Price (₹)</th><th>P10 Return</th><th>Median Return</th><th>P90 Return</th><th>P(positive)</th></tr>
+        <tr><td>Bharti Airtel</td><td>₹1,782.4</td><td>₹2,380.0</td><td class="neg">2.4%</td><td class="pos">33.5%</td><td class="pos">73.1%</td><td class="pos">92.0%</td></tr>
+        <tr><td>Sun Pharma</td><td>₹1,757.2</td><td>₹2,141.6</td><td class="neg">−3.6%</td><td class="pos">21.9%</td><td class="pos">55.3%</td><td class="pos">86.2%</td></tr>
+        <tr><td>ICICI Lombard</td><td>₹1,710.6</td><td>₹2,000.8</td><td class="neg">−13.4%</td><td class="pos">17.0%</td><td class="pos">57.8%</td><td class="pos">74.7%</td></tr>
+        <tr><td>JSW Steel</td><td>₹1,122.5</td><td>₹1,331.1</td><td class="neg">−13.6%</td><td class="pos">18.6%</td><td class="pos">61.7%</td><td class="pos">75.5%</td></tr>
+        <tr><td>HUL</td><td>₹2,055.2</td><td>₹1,915.4</td><td class="neg">−26.6%</td><td class="neg">−6.8%</td><td class="pos">17.8%</td><td class="neg">34.8%</td></tr>
+      </table>
+      <div class="insight-box">
+        <strong>Key insight</strong>
+        Bharti Airtel shows 92% probability of positive return — the strongest conviction stock in the portfolio. HUL at 34.8% probability of positive return reinforces why it is held purely for risk-reduction, not for return generation.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Probability of positive return — all stocks</h3>
+      <div class="chart-wrap">
+        <canvas id="mcChart" role="img" aria-label="Bar chart showing probability of positive return for each stock over 1 year">Monte Carlo probability chart</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRESS TEST TAB -->
+  <div class="tab-panel" id="tab-stress">
+    <div class="card">
+      <h3>2008 Global Financial Crisis Stress Test</h3>
+      <p class="desc">Crisis period defined as September 2008 – March 2009 (Lehman Brothers collapse). Historical returns and volatility from that period were applied to the current portfolio to estimate worst-case drawdown.</p>
+    </div>
+
+    <div class="stress-grid">
+      <div class="stress-card">
+        <h4>Return comparison</h4>
+        <div class="stress-row"><span>Normal portfolio return</span><span class="pos">13.05%</span></div>
+        <div class="stress-row"><span>Crisis portfolio return</span><span class="neg">−48.12%</span></div>
+        <div class="stress-row"><span>Drawdown in crisis</span><span class="neg">−61.17%</span></div>
+      </div>
+      <div class="stress-card">
+        <h4>Risk comparison</h4>
+        <div class="stress-row"><span>Normal portfolio risk (SD)</span><span>12.25%</span></div>
+        <div class="stress-row"><span>Crisis portfolio risk (SD)</span><span class="neg">19.02%</span></div>
+        <div class="stress-row"><span>Volatility spike</span><span class="neg">1.55× normal</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:1.25rem">
+      <h3>Individual stock behaviour during 2008 crisis</h3>
+      <p class="desc">Pre-crisis SD vs crisis SD shows how much each stock's volatility amplified. ICICI Lombard used ICICI Bank as proxy (not listed in 2008).</p>
+      <table>
+        <tr><th>Stock</th><th>Pre-Crisis SD</th><th>Crisis SD</th><th>SD Spike</th><th>Crisis Return</th></tr>
+        <tr><td>Bharti Airtel</td><td>44.32%</td><td>56.05%</td><td>1.26×</td><td class="neg">−25.28%</td></tr>
+        <tr><td>Sun Pharma</td><td>31.17%</td><td>74.33%</td><td class="neg">2.38×</td><td class="neg">−56.84%</td></tr>
+        <tr><td>ICICI Lombard (proxy)</td><td>35.97%</td><td>36.58%</td><td class="pos">1.02×</td><td class="neg">−3.22%</td></tr>
+        <tr><td>JSW Steel</td><td>56.63%</td><td>87.96%</td><td class="neg">1.55×</td><td class="neg">−50.47%</td></tr>
+        <tr><td>HUL</td><td>62.41%</td><td>96.33%</td><td class="neg">1.54×</td><td class="neg">−69.52%</td></tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Volatility duration analysis — Brent crude oil (2007–2010)</h3>
+      <p class="desc">How long did high-volatility episodes last during the 2008 crisis? This tells investors how long to maintain defensive positioning.</p>
+      <div class="stress-grid">
+        <div class="stress-card">
+          <h4>Episode statistics</h4>
+          <div class="stress-row"><span>High-vol threshold</span><span>49.39% annualised</span></div>
+          <div class="stress-row"><span>Number of episodes</span><span>5</span></div>
+          <div class="stress-row"><span>Average duration</span><span>36 days (~1.2 months)</span></div>
+          <div class="stress-row"><span>Median duration</span><span>43 days (~1.4 months)</span></div>
+          <div class="stress-row"><span>Longest episode</span><span>81 days (~2.7 months)</span></div>
+        </div>
+        <div class="stress-card">
+          <h4>Implication for investors</h4>
+          <div class="stress-row"><span>Expected defensive hold</span><span>36–81 days</span></div>
+          <div class="stress-row"><span>In months</span><span>1.2 – 2.7 months</span></div>
+          <div class="stress-row"><span>Recommendation</span><span style="font-size:12px;color:#374151">Maintain defensive positioning for at least 2 months after a crude spike</span></div>
+        </div>
+      </div>
+      <div class="insight-box" style="margin-top:1rem">
+        <strong>Summary for clients</strong>
+        Even in a worst-case 2008-level crisis, high-volatility periods in crude oil markets normalised within 81 days. This portfolio is designed to hold through such periods with minimal crude oil impact.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const stocks = [
+  {name:'Bharti Airtel', weight:18.54, cagr:32.829, corr:0.0163, color:'#1d4ed8'},
+  {name:'Sun Pharma',    weight:27.19, cagr:21.527, corr:0.0256, color:'#166534'},
+  {name:'ICICI Lombard', weight:12.62, cagr:16.578, corr:-0.0023, color:'#5b21b6'},
+  {name:'JSW Steel',     weight:7.24,  cagr:18.057, corr:0.0150,  color:'#92400e'},
+  {name:'HUL',           weight:34.41, cagr:-6.645, corr:-0.0585, color:'#991b1b'},
+];
+
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+  type: 'doughnut',
+  data: {
+    labels: stocks.map(s => s.name),
+    datasets: [{
+      data: stocks.map(s => s.weight),
+      backgroundColor: stocks.map(s => s.color),
+      borderWidth: 2,
+      borderColor: '#ffffff'
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed.toFixed(2)}%` }
+      }
+    }
+  }
+});
+
+const legendEl = document.getElementById('pie-legend');
+stocks.forEach(s => {
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:13px';
+  row.innerHTML = `<span style="width:12px;height:12px;border-radius:3px;background:${s.color};flex-shrink:0"></span>
+    <span style="flex:1;color:#374151">${s.name}</span>
+    <span style="font-weight:600;color:#1a1a2e">${s.weight.toFixed(2)}%</span>`;
+  legendEl.appendChild(row);
+});
+
+const bubbleCtx = document.getElementById('bubbleChart').getContext('2d');
+new Chart(bubbleCtx, {
+  type: 'bubble',
+  data: {
+    datasets: stocks.map(s => ({
+      label: s.name,
+      data: [{ x: s.cagr < 0 ? 18.36 : parseFloat(s.name === 'Bharti Airtel' ? 20.41 : s.name === 'Sun Pharma' ? 18.90 : s.name === 'ICICI Lombard' ? 23.52 : s.name === 'JSW Steel' ? 24.65 : 18.36), y: s.cagr, r: Math.max(s.weight / 3, 5) }],
+      backgroundColor: s.color + 'bb',
+      borderColor: s.color
+    }))
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'Risk / Standard Deviation (%)', font: { size: 11 } }, min: 15, max: 28 },
+      y: { title: { display: true, text: 'CAGR (%)', font: { size: 11 } }, min: -15, max: 40 }
+    },
+    plugins: { legend: { position: 'right', labels: { font: { size: 11 }, boxWidth: 12 } } }
+  }
+});
+
+const slider = document.getElementById('crude-slider');
+const adjIds = { 'Bharti Airtel': 'airtel', 'Sun Pharma': 'sunpharma', 'ICICI Lombard': 'icici', 'JSW Steel': 'jsw', 'HUL': 'hul' };
+
+slider.addEventListener('input', function() {
+  const shock = parseFloat(this.value);
+  document.getElementById('crude-val').textContent = (shock >= 0 ? '+' : '') + shock.toFixed(0) + '%';
+
+  let portAdj = 0;
+  stocks.forEach(s => {
+    const adj = s.cagr + s.corr * shock;
+    portAdj += (s.weight / 100) * adj;
+    const id = adjIds[s.name];
+    const adjEl = document.getElementById('adj-' + id);
+    const chgEl = document.getElementById('chg-' + id);
+    const change = s.corr * shock;
+    if (adjEl) { adjEl.textContent = adj.toFixed(2) + '%'; adjEl.className = adj >= 0 ? 'pos' : 'neg'; }
+    if (chgEl) { chgEl.textContent = (change >= 0 ? '+' : '') + change.toFixed(3) + '%'; chgEl.className = change > 0.001 ? 'pos' : change < -0.001 ? 'neg' : 'neu'; }
+  });
+
+  const base = 13.053;
+  const delta = portAdj - base;
+  const bps = Math.round(delta * 100) / 100;
+  const adjRetEl = document.getElementById('adj-ret');
+  adjRetEl.textContent = portAdj.toFixed(2) + '%';
+  adjRetEl.className = 's-val ' + (portAdj >= 0 ? 'pos' : 'neg');
+  const adjDeltaEl = document.getElementById('adj-delta');
+  adjDeltaEl.textContent = (delta >= 0 ? '+' : '') + delta.toFixed(3) + '% vs base';
+  adjDeltaEl.className = 's-delta ' + (delta >= 0 ? 'pos' : 'neg');
+  document.getElementById('impact-val').textContent = (bps >= 0 ? '+' : '') + bps.toFixed(2) + ' bps';
+
+  const insightEl = document.getElementById('scenario-insight');
+  if (Math.abs(shock) > 0) {
+    insightEl.innerHTML = `<strong>Crude oil ${shock > 0 ? 'rises' : 'falls'} ${Math.abs(shock).toFixed(0)}%:</strong> Portfolio return moves from 13.05% to ${portAdj.toFixed(2)}% — a change of only ${Math.abs(delta).toFixed(3)}% (${Math.abs(bps).toFixed(2)} basis points). This confirms the portfolio's defensive characteristics against crude oil shocks.`;
+  }
+});
+
+const garchCtx = document.getElementById('garchChart').getContext('2d');
+new Chart(garchCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Bharti Airtel','Sun Pharma','ICICI Lombard','JSW Steel','HUL'],
+    datasets: [
+      { label: 'Current volatility', data: [20.41, 18.90, 23.52, 24.65, 18.36], backgroundColor: '#3b82f6bb', borderColor: '#3b82f6', borderWidth: 1 },
+      { label: '1Y GARCH forecast', data: [21.19, 18.99, 23.58, 24.72, 18.40], backgroundColor: '#f97316bb', borderColor: '#f97316', borderWidth: 1 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { title: { display: true, text: 'Annualised Volatility (%)', font: { size: 11 } }, min: 15, max: 28 } },
+    plugins: { legend: { position: 'top', labels: { font: { size: 11 }, boxWidth: 12 } } }
+  }
+});
+
+const mcCtx = document.getElementById('mcChart').getContext('2d');
+new Chart(mcCtx, {
+  type: 'bar',
+  data: {
+    labels: ['Bharti Airtel','Sun Pharma','ICICI Lombard','JSW Steel','HUL'],
+    datasets: [{
+      label: 'P(positive return) %',
+      data: [92.0, 86.2, 74.7, 75.5, 34.8],
+      backgroundColor: ['#16a34a','#16a34a','#ca8a04','#ca8a04','#dc2626'],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { min: 0, max: 100, title: { display: true, text: 'Probability (%)', font: { size: 11 } } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toFixed(1)}% probability of positive return` } }
+    }
+  }
+});
+</script>
+</body>
+</html>
